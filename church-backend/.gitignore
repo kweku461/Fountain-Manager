@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Local secrets (keep out of git)
+/src/main/resources/application-local.properties
