@@ -32,9 +32,14 @@ export async function apiCall<T = unknown>(
       // Try to parse error as JSON, otherwise use plain text
       try {
         const errorJson = JSON.parse(errorText);
+        const message =
+          errorJson.message ||
+          errorJson.error ||
+          (errorJson.errors ? Object.values(errorJson.errors)[0] : "An error occurred");
+
         return {
           ok: false,
-          error: errorJson.message || errorJson.error || "An error occurred",
+          error: message,
         };
       } catch {
         return { ok: false, error: errorText || "An error occurred" };
@@ -43,12 +48,20 @@ export async function apiCall<T = unknown>(
 
     // ✅ Handle both JSON and plain text success responses
     const contentType = response.headers.get("content-type");
-    const data =
+    const payload =
       contentType && contentType.includes("application/json")
         ? await response.json()
         : await response.text();
 
-    return { ok: true, data: data as T };
+    if (payload && typeof payload === "object" && "success" in payload) {
+      return {
+        ok: Boolean(payload.success),
+        data: (payload as { data?: T }).data as T,
+        error: (payload as { message?: string }).message || undefined,
+      };
+    }
+
+    return { ok: true, data: payload as T };
   } catch (error) {
     return {
       ok: false,
